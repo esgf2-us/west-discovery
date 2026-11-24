@@ -386,6 +386,63 @@ def test_post_search_wraps_cql2_filter_errors_in_http_400():
     assert exc_info.value.detail == "Malformed CQL2 filter: bad cql"
 
 
+@pytest.mark.parametrize(
+    ("filter_expr", "filter_lang"),
+    [
+        ("a_before(x,y)", "cql2-text"),
+        ("(((", None),
+        ("{not json", "cql2-json"),
+    ],
+)
+def test_get_search_returns_400_for_malformed_filter(filter_expr, filter_lang):
+    with pytest.raises(HTTPException) as exc_info:
+        asyncio.run(
+            _client().get_search(
+                request=_request(path="/search"),
+                collections=["cmip6"],
+                filter_expr=filter_expr,
+                filter_lang=filter_lang,
+            )
+        )
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.detail.startswith("Malformed CQL2 filter:")
+
+
+@pytest.mark.parametrize(
+    ("filter_expr", "filter_lang"),
+    [
+        ("frequency='mon'", "cql2-text"),
+        ('{"op":"=","args":[{"property":"frequency"},"mon"]}', "cql2-json"),
+        (None, None),
+    ],
+)
+def test_get_search_passes_valid_or_absent_filter_to_upstream(
+    monkeypatch, filter_expr, filter_lang
+):
+    seen = {}
+
+    async def fake_get_search(self, request, **kwargs):
+        seen.update(kwargs)
+        return {"type": "FeatureCollection", "features": []}
+
+    monkeypatch.setattr(core_module.CoreClient, "get_search", fake_get_search)
+
+    result = asyncio.run(
+        _client().get_search(
+            request=_request(path="/search"),
+            collections=["cmip6"],
+            filter_expr=filter_expr,
+            filter_lang=filter_lang,
+        )
+    )
+
+    assert result == {"type": "FeatureCollection", "features": []}
+    assert seen["filter_expr"] == filter_expr
+    assert seen["filter_lang"] == filter_lang
+    assert seen["collections"] == ["cmip6"]
+
+
 def test_post_search_wraps_cql2_not_implemented_in_http_501():
     class BadFilterDatabase(FakeDatabase):
         def apply_cql2_filter(self, search, filter_):

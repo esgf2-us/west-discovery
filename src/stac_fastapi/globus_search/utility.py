@@ -2,10 +2,14 @@ import json
 import logging
 from copy import deepcopy
 from functools import lru_cache
+from urllib.parse import unquote_plus
 
 import esgvoc.api.projects as ev
+import orjson
 from esgvoc.api.project_specs import DrsType
 from esgvoc.apps.jsg.json_schema_generator import generate_json_schema
+from pygeofilter.backends.cql2_json import to_cql2
+from pygeofilter.parsers.cql2_text import parse as parse_cql2_text
 from stac_fastapi.core.extensions.filter import DEFAULT_QUERYABLES
 
 logger = logging.getLogger(__name__)
@@ -18,6 +22,19 @@ logger = logging.getLogger(__name__)
 # source of truth for both collection-document building (_build_project) and
 # field-namespace resolution (database_logic._collection_property_prefix).
 COLLECTION_NAMESPACE_ALIASES = {"cmip6test": "cmip6"}
+
+
+def parse_cql2_filter(filter_expr: str, filter_lang: str | None) -> dict:
+    """Parse the raw ``filter`` query parameter of a GET request to CQL2 JSON.
+
+    Mirrors how stac-fastapi-core's ``get_search`` reads the parameter:
+    ``cql2-json`` is URL-decoded JSON, anything else is parsed as CQL2 text.
+    Raises on malformed input (lark/pygeofilter errors or ``ValueError`` from
+    JSON decoding); callers translate that into an HTTP 400.
+    """
+    if filter_lang == "cql2-json":
+        return orjson.loads(unquote_plus(filter_expr))
+    return orjson.loads(to_cql2(parse_cql2_text(filter_expr)))
 
 
 def project_namespace(collection_id: str) -> str:

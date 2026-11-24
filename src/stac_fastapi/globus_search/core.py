@@ -12,7 +12,10 @@ from stac_pydantic.links import Relations
 from stac_pydantic.shared import MimeTypes
 from starlette.concurrency import run_in_threadpool
 
-from stac_fastapi.globus_search.utility import list_project_summaries
+from stac_fastapi.globus_search.utility import (
+    list_project_summaries,
+    parse_cql2_filter,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -219,6 +222,31 @@ class GlobusSearchClient(CoreClient):
             numberReturned=len(items),
             numberMatched=total,
             context={"matched": total},
+        )
+
+    async def get_search(
+        self,
+        request,
+        filter_expr: str | None = None,
+        filter_lang: str | None = None,
+        **kwargs,
+    ):
+        # The upstream get_search parses the GET ``filter`` parameter without
+        # any error handling, so a malformed filter escapes as a 500. Validate
+        # it first and return a 400, as GET /aggregate does.
+        if filter_expr:
+            try:
+                parse_cql2_filter(filter_expr, filter_lang)
+            except Exception as e:
+                logger.warning("Malformed CQL2 filter: %s", e)
+                raise HTTPException(
+                    status_code=400, detail=f"Malformed CQL2 filter: {e}"
+                )
+        return await super().get_search(
+            request=request,
+            filter_expr=filter_expr,
+            filter_lang=filter_lang,
+            **kwargs,
         )
 
     async def post_search(self, search_request, request):
