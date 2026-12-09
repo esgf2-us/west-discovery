@@ -109,7 +109,7 @@ def _build_project(project_id: str = "cmip6") -> dict:
     Summaries are derived entirely from generate_json_schema() via catalog_specs —
     no hardcoded field mappings required.
 
-    Compatible with esgvoc 7.x (pinned to esgvoc 7.0.0 in requirements.txt).
+    Compatible with esgvoc 7.x (pinned to esgvoc 7.4.0 in requirements.txt).
     """
     # ── 1. Project-level metadata ─────────────────────────────────────────────
     # Resolve collection→project aliases (e.g. CMIP6Test -> cmip6) centrally.

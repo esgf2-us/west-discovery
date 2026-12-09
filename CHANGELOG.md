@@ -11,6 +11,11 @@ All notable changes to this project are documented here.
   `POST` already did. Malformed filters return 400.
 
 ### Changed
+- Upgraded `esgvoc` from 7.0.0 to 7.4.0. Adds the official `obs4mips` and
+  `cordex-cmip7-aft` projects; the Dockerfile and README now install their
+  vocabularies (`esgvoc use obs4mips@latest`, `esgvoc use cordex-cmip7-aft@latest --pre`),
+  so they appear as collections. `cordex-cmip7-aft` has no stable vocabulary
+  release yet, so `--pre` (resolves to `dev-latest`) is required.
 - Default frequency aggregation `size` raised from 10 to 100 so
   high-cardinality facets (e.g. `institution_id`, `source_id`) are not
   silently truncated.
