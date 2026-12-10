@@ -117,7 +117,7 @@ class GlobusSearchClient(CoreClient):
                 if collection_id.lower() == "obs4ref":
                     new_collection_id = "obs4REF"
                 elif collection_id.lower() == "obs4mips":
-                    new_collection_id = "obs4MIPS"
+                    new_collection_id = "obs4MIPs"
                 elif collection_id.lower() == "cmip6plus":
                     new_collection_id = "CMIP6Plus"
                 else:

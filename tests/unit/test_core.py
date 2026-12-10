@@ -122,7 +122,7 @@ def _client(database=None, extensions=None):
     ("collection_id", "expected"),
     [
         ("obs4ref", "obs4REF"),
-        ("obs4mips", "obs4MIPS"),
+        ("obs4mips", "obs4MIPs"),
         ("cmip6plus", "CMIP6Plus"),
         ("cmip6", "CMIP6"),
     ],
