@@ -21,6 +21,13 @@ All notable changes to this project are documented here.
   other requested facets are no longer dropped.
 - `GET /aggregate` now applies `filter` / `filter-lang` (CQL2 text or JSON), as
   `POST` already did. Malformed filters return 400.
+- `GET /collections/{collection_id}/aggregations` now works for `obs4MIPs` and
+  `CORDEX-CMIP7-AFT`, which previously raised a `KeyError` (HTTP 500). The
+  collection id is matched case-insensitively, and an unknown collection now
+  returns 404 instead of 500. These collections currently advertise the shared
+  CMIP6-style facet list rather than facets derived from their own vocabularies.
+- The `obs4MIPs` collection id casing is now consistent (`obs4MIPs`); collection
+  links were previously rewritten to `obs4MIPS`.
 
 ### Changed
 - Upgraded `esgvoc` from 7.0.0 to 7.4.0. Adds the official `obs4mips` and
@@ -28,7 +35,7 @@ All notable changes to this project are documented here.
   vocabularies (`esgvoc use obs4mips@latest`, `esgvoc use cordex-cmip7-aft@latest --pre`),
   so they appear as collections. `cordex-cmip7-aft` has no stable vocabulary
   release yet, so `--pre` (resolves to `dev-latest`) is required.
-- Default frequency aggregation `size` raised from 10 to 100 so
+- Default frequency aggregation `size` raised from 10 to 2000 so
   high-cardinality facets (e.g. `institution_id`, `source_id`) are not
   silently truncated.
 - uvicorn's access log is disabled in favour of the request log, and

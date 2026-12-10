@@ -108,6 +108,8 @@ class GlobusSearchAggregationClient(BaseAggregationClient):
         "CMIP7": DEFAULT_FREQUENCY_AGGREGATIONS,
         "CORDEX-CMIP6": DEFAULT_FREQUENCY_AGGREGATIONS,
         "obs4REF": DEFAULT_FREQUENCY_AGGREGATIONS,
+        "obs4MIPs": DEFAULT_FREQUENCY_AGGREGATIONS,
+        "CORDEX-CMIP7-AFT": DEFAULT_FREQUENCY_AGGREGATIONS,
     }
     DEFAULT_AGGREGATIONS = [
         {"name": "total_count", "data_type": "integer"},
@@ -143,10 +145,19 @@ class GlobusSearchAggregationClient(BaseAggregationClient):
                     },
                 ]
             )
-            aggregations = (
-                self.COLLECTION_DEFAULT_AGGREGATIONS[collection_id]
-                + self.DEFAULT_AGGREGATIONS.copy()
-            )
+            # Collection ids are matched case-insensitively (the same collection
+            # is reachable as "obs4mips" and "obs4MIPs"); unknown ids are a 404
+            # rather than an unhandled KeyError.
+            collection_defaults = {
+                key.lower(): value
+                for key, value in self.COLLECTION_DEFAULT_AGGREGATIONS.items()
+            }.get(collection_id.lower())
+            if collection_defaults is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"Collection '{collection_id}' not found",
+                )
+            aggregations = collection_defaults + self.DEFAULT_AGGREGATIONS.copy()
         else:
             links.append(
                 {
