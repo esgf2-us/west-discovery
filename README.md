@@ -32,6 +32,8 @@ esgvoc use cmip6@latest \
     && esgvoc use cordex-cmip6@latest \
     && esgvoc use cmip7@latest \
     && esgvoc use obs4ref@latest \
+    && esgvoc use obs4mips@latest \
+    && esgvoc use cordex-cmip7-aft@latest --pre \
     && esgvoc use universe@latest
 uvicorn stac_fastapi.globus_search.app:handler --host 0.0.0.0 --port 8000 --reload
 ```
@@ -60,6 +62,8 @@ Collections are derived from ESGF controlled vocabularies via [esgvoc](https://g
 | CMIP7 | |
 | CORDEX-CMIP6 | |
 | obs4REF | |
+| obs4MIPs | |
+| CORDEX-CMIP7-AFT | |
 | CMIP6Test | Integration environment only |
 
 ## Extensions

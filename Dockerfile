@@ -20,6 +20,8 @@ RUN esgvoc use cmip6@latest \
     && esgvoc use cordex-cmip6@latest \
     && esgvoc use cmip7@latest \
     && esgvoc use obs4ref@latest \
+    && esgvoc use obs4mips@latest \
+    && esgvoc use cordex-cmip7-aft@latest --pre \
     && esgvoc use universe@latest
 
 # ==========================================
