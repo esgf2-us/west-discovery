@@ -5,7 +5,6 @@ from functools import lru_cache
 from urllib.parse import unquote_plus
 
 import esgvoc.api.projects as ev
-import orjson
 from esgvoc.api.project_specs import DrsType
 from esgvoc.apps.jsg.json_schema_generator import generate_json_schema
 from pygeofilter.backends.cql2_json import to_cql2
@@ -33,8 +32,8 @@ def parse_cql2_filter(filter_expr: str, filter_lang: str | None) -> dict:
     JSON decoding); callers translate that into an HTTP 400.
     """
     if filter_lang == "cql2-json":
-        return orjson.loads(unquote_plus(filter_expr))
-    return orjson.loads(to_cql2(parse_cql2_text(filter_expr)))
+        return json.loads(unquote_plus(filter_expr))
+    return json.loads(to_cql2(parse_cql2_text(filter_expr)))
 
 
 def project_namespace(collection_id: str) -> str:
