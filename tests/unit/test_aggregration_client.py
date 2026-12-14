@@ -719,3 +719,25 @@ def test_default_facet_size_is_2000():
     )
     _, search = client.client.calls[0]
     assert search["facets"][0]["size"] == 2000
+
+
+def test_aggregate_request_without_collections_aggregates_across_all():
+    database = FakeDatabase()
+    aggregate_request = SimpleNamespace(
+        aggregations=["total_count"],
+        collections=None,
+        filter_expr=None,
+        size=10,
+    )
+
+    result = asyncio.run(
+        _client(database, search_response={"total": 7}).aggregate(
+            aggregate_request=aggregate_request,
+            request=_request(path="/aggregate"),
+        )
+    )
+
+    assert database.calls == []
+    assert result["aggregations"] == [
+        {"name": "total_count", "data_type": "integer", "value": 7}
+    ]

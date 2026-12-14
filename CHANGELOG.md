@@ -28,6 +28,11 @@ All notable changes to this project are documented here.
   CMIP6-style facet list rather than facets derived from their own vocabularies.
 - The `obs4MIPs` collection id casing is now consistent (`obs4MIPs`); collection
   links were previously rewritten to `obs4MIPS`.
+- `POST /aggregate` with no `collections` (null/omitted) no longer fails; it now
+  aggregates across all collections.
+- `GET /collections/{collection_id}/items` for an unknown collection now
+  returns 404 instead of an empty or erroring response. The id is matched
+  case-insensitively.
 
 ### Changed
 - Upgraded `esgvoc` from 7.0.0 to 7.4.0. Adds the official `obs4mips` and

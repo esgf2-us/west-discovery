@@ -193,7 +193,7 @@ class GlobusSearchAggregationClient(BaseAggregationClient):
 
         if aggregate_request:
             aggregations = aggregate_request.aggregations
-            collections = aggregate_request.collections
+            collections = aggregate_request.collections or []
             size = aggregate_request.size
 
             # Workaround for optional path param in POST requests
@@ -209,7 +209,8 @@ class GlobusSearchAggregationClient(BaseAggregationClient):
             else:
                 collections = [collection_id]
 
-        search = self.database.apply_collections_filter(search, collections)
+        if collections:
+            search = self.database.apply_collections_filter(search, collections)
 
         # The CQL2 filter must be applied *after* the collection filter. A bare
         # facet property (e.g. "frequency") resolves to a per-collection
