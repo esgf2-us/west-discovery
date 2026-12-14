@@ -16,6 +16,18 @@ All notable changes to this project are documented here.
 - Globus Search errors are now logged (upstream status, code, message and
   request ID) before being translated to HTTP errors.
 
+### Security
+- `orjson` has unpatched vulnerabilities (CVE-2026-111182, CVE-2026-111186,
+  CVE-2026-111189, CVE-2026-120505, CVE-2026-120506), including a
+  deserialization cache-poisoning flaw that can rewrite parsed JSON. There is no
+  upstream fix. `stac-fastapi.core` and `sfeos-helpers` still require `orjson`,
+  so `meteorjson[orjson]` is now a dependency: it installs an import hook that
+  redirects `import orjson` to Trail of Bits' patched fork, including imports
+  made by third-party packages. The fork is maintained through 2027-05-31, so
+  plan to migrate before then.
+- The GET `filter` parameter is now parsed with the standard library `json`
+  module instead of `orjson`.
+
 ### Fixed
 - `total_count` can now be requested alongside frequency aggregations; the
   other requested facets are no longer dropped.
