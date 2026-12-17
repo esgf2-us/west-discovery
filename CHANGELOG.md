@@ -4,11 +4,42 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+- Structured JSON logging to stdout for ECS/CloudWatch (`python-json-logger`).
+  Configure with `LOG_LEVEL` (default `INFO`), `LOG_FORMAT` (`json` default,
+  `text` for local; the Docker `development` stage sets `text`),
+  `SERVICE_NAME` and optional `APP_VERSION`.
+- Request logging middleware: one line per request (method, path, status,
+  `duration_ms`, client IP, user agent) with a request ID taken from
+  `X-Request-ID` / `X-Amzn-Trace-Id` or generated, returned in the
+  `X-Request-ID` response header and attached to every log line in the request.
+- Globus Search errors are now logged (upstream status, code, message and
+  request ID) before being translated to HTTP errors.
+
+### Security
+- `orjson` has unpatched vulnerabilities (CVE-2026-111182, CVE-2026-111186,
+  CVE-2026-111189, CVE-2026-120505, CVE-2026-120506), including a
+  deserialization cache-poisoning flaw that can rewrite parsed JSON. There is no
+  upstream fix. `stac-fastapi.core` and `sfeos-helpers` still require `orjson`,
+  so `meteorjson[orjson]` is now a dependency: it installs an import hook that
+  redirects `import orjson` to Trail of Bits' patched fork, including imports
+  made by third-party packages. The fork is maintained through 2027-05-31, so
+  plan to migrate before then.
+- The GET `filter` parameter is now parsed with the standard library `json`
+  module instead of `orjson`.
+
 ### Fixed
 - `total_count` can now be requested alongside frequency aggregations; the
   other requested facets are no longer dropped.
 - `GET /aggregate` now applies `filter` / `filter-lang` (CQL2 text or JSON), as
   `POST` already did. Malformed filters return 400.
+- `GET /collections/{collection_id}/aggregations` now works for `obs4MIPs` and
+  `CORDEX-CMIP7-AFT`, which previously raised a `KeyError` (HTTP 500). The
+  collection id is matched case-insensitively, and an unknown collection now
+  returns 404 instead of 500. These collections currently advertise the shared
+  CMIP6-style facet list rather than facets derived from their own vocabularies.
+- The `obs4MIPs` collection id casing is now consistent (`obs4MIPs`); collection
+  links were previously rewritten to `obs4MIPS`.
 
 ### Changed
 - Upgraded `esgvoc` from 7.0.0 to 7.4.0. Adds the official `obs4mips` and
@@ -16,9 +47,13 @@ All notable changes to this project are documented here.
   vocabularies (`esgvoc use obs4mips@latest`, `esgvoc use cordex-cmip7-aft@latest --pre`),
   so they appear as collections. `cordex-cmip7-aft` has no stable vocabulary
   release yet, so `--pre` (resolves to `dev-latest`) is required.
-- Default frequency aggregation `size` raised from 10 to 100 so
+- Default frequency aggregation `size` raised from 10 to 2000 so
   high-cardinality facets (e.g. `institution_id`, `source_id`) are not
   silently truncated.
+- uvicorn's access log is disabled in favour of the request log, and
+  `hishel.asgi` logs are limited to warnings.
+- `app.handler` is now wrapped in `RequestLoggingMiddleware`, outside the cache
+  middleware, so cache hits are logged.
 
 ## [1.0.2] - 2026-10-29
 

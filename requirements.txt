@@ -5,9 +5,14 @@ fastapi>=0.109.0
 globus_sdk==3.62.0
 hishel==1.2.1
 hishel[async]==1.2.1
+# orjson has unpatched vulnerabilities (Trail of Bits / OpenAI, 2026-12-10). stac-fastapi.core
+# still requires it, so this installs an import hook that redirects `import orjson` to the
+# patched fork. Trail of Bits maintains it through 2027-05-31; plan a migration before then.
+meteorjson[orjson]>=3.12,<4
 pystac_client>=0.7.0
 pydantic==2.10.1
 pydantic-settings==2.10.1
+python-json-logger>=4.0.0
 sfeos-helpers==6.3.0
 stac-fastapi.api==6.0.0
 stac-fastapi.core==6.3.0

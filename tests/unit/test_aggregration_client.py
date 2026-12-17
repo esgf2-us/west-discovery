@@ -119,6 +119,36 @@ def test_get_aggregations_returns_collection_defaults_and_links():
     ]
 
 
+@pytest.mark.parametrize(
+    "collection_id",
+    ["obs4MIPs", "obs4mips", "CORDEX-CMIP7-AFT", "cordex-cmip7-aft"],
+)
+def test_get_aggregations_supports_new_collections_case_insensitively(collection_id):
+    client = _client()
+
+    result = asyncio.run(
+        client.get_aggregations(collection_id=collection_id, request=_request())
+    )
+
+    assert result["aggregations"] == (
+        client.DEFAULT_FREQUENCY_AGGREGATIONS
+        + [{"name": "total_count", "data_type": "integer"}]
+    )
+    # Links echo the id as requested.
+    assert result["links"][1]["href"] == (
+        f"https://api.example.org/collections/{collection_id}"
+    )
+
+
+def test_get_aggregations_unknown_collection_is_404():
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(
+            _client().get_aggregations(collection_id="nope", request=_request())
+        )
+
+    assert exc.value.status_code == 404
+
+
 def test_aggregate_rejects_collection_id_and_collections_together():
     with pytest.raises(HTTPException) as exc_info:
         asyncio.run(

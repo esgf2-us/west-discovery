@@ -6,19 +6,16 @@ faceting capabilities, replacing ElasticSearch-based aggregations.
 """
 
 from typing import Any, Optional
-from urllib.parse import unquote_plus, urljoin
+from urllib.parse import urljoin
 
 import attrs
 import globus_sdk
-import orjson
 from fastapi import HTTPException
 from stac_fastapi.core.base_database_logic import BaseDatabaseLogic
 from stac_fastapi.core.extensions.aggregation import EsAggregationExtensionPostRequest
 from stac_fastapi.core.session import Session
 from stac_fastapi.extensions.core.aggregation.client import BaseAggregationClient
 from stac_fastapi.extensions.core.aggregation.types import AggregationCollection
-from pygeofilter.backends.cql2_json import to_cql2
-from pygeofilter.parsers.cql2_text import parse as parse_cql2_text
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
@@ -27,6 +24,7 @@ from stac_fastapi.globus_search.database_logic import _collection_property_prefi
 from stac_fastapi.globus_search.extensions.aggregration.aggregration import (
     DEFAULT_FACET_SIZE,
 )
+from stac_fastapi.globus_search.utility import parse_cql2_filter
 
 
 @attrs.define
@@ -110,6 +108,8 @@ class GlobusSearchAggregationClient(BaseAggregationClient):
         "CMIP7": DEFAULT_FREQUENCY_AGGREGATIONS,
         "CORDEX-CMIP6": DEFAULT_FREQUENCY_AGGREGATIONS,
         "obs4REF": DEFAULT_FREQUENCY_AGGREGATIONS,
+        "obs4MIPs": DEFAULT_FREQUENCY_AGGREGATIONS,
+        "CORDEX-CMIP7-AFT": DEFAULT_FREQUENCY_AGGREGATIONS,
     }
     DEFAULT_AGGREGATIONS = [
         {"name": "total_count", "data_type": "integer"},
@@ -145,10 +145,19 @@ class GlobusSearchAggregationClient(BaseAggregationClient):
                     },
                 ]
             )
-            aggregations = (
-                self.COLLECTION_DEFAULT_AGGREGATIONS[collection_id]
-                + self.DEFAULT_AGGREGATIONS.copy()
-            )
+            # Collection ids are matched case-insensitively (the same collection
+            # is reachable as "obs4mips" and "obs4MIPs"); unknown ids are a 404
+            # rather than an unhandled KeyError.
+            collection_defaults = {
+                key.lower(): value
+                for key, value in self.COLLECTION_DEFAULT_AGGREGATIONS.items()
+            }.get(collection_id.lower())
+            if collection_defaults is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"Collection '{collection_id}' not found",
+                )
+            aggregations = collection_defaults + self.DEFAULT_AGGREGATIONS.copy()
         else:
             links.append(
                 {
@@ -217,11 +226,7 @@ class GlobusSearchAggregationClient(BaseAggregationClient):
             # GET: the filter arrives as a raw string. Parse it the same way
             # core.get_search does for GET /search.
             try:
-                cql_filter = (
-                    orjson.loads(unquote_plus(filter_expr))
-                    if filter_lang == "cql2-json"
-                    else orjson.loads(to_cql2(parse_cql2_text(filter_expr)))
-                )
+                cql_filter = parse_cql2_filter(filter_expr, filter_lang)
             except Exception as e:
                 raise HTTPException(
                     status_code=400, detail=f"Malformed CQL2 filter: {e}"
