@@ -13,6 +13,7 @@ from stac_pydantic.shared import MimeTypes
 from starlette.concurrency import run_in_threadpool
 
 from stac_fastapi.globus_search.utility import (
+    collection_exists,
     list_project_summaries,
     parse_cql2_filter,
 )
@@ -182,6 +183,13 @@ class GlobusSearchClient(CoreClient):
     ) -> stac_types.ItemCollection:
 
         request = kwargs.get("request")
+
+        if collection_id and not collection_exists(collection_id):
+            logger.info("Collection not found", extra={"collection_id": collection_id})
+            raise HTTPException(
+                status_code=404, detail=f"Collection '{collection_id}' not found"
+            )
+
         search = self.database.make_search()
         token = request.query_params.get("token", token)
 

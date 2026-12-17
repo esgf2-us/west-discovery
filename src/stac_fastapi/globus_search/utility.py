@@ -276,6 +276,11 @@ def canonical_collection_id(collection_id: str) -> str:
     return _collection_id_map().get(collection_id.lower(), collection_id)
 
 
+def collection_exists(collection_id: str) -> bool:
+    """True if ``collection_id`` names a known collection (case-insensitive)."""
+    return collection_id.lower() in _collection_id_map()
+
+
 @lru_cache(maxsize=1)
 def _build_projects() -> list[dict]:
     """

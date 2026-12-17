@@ -675,3 +675,18 @@ def test_landing_page_omits_aggregate_links_without_aggregation_extension(monkey
 
     assert not any(link["rel"] == "aggregate" for link in page["links"])
     assert not any(link["rel"] == "aggregations" for link in page["links"])
+
+
+def test_item_collection_unknown_collection_is_404():
+    database = FakeDatabase()
+
+    with pytest.raises(HTTPException) as exc_info:
+        asyncio.run(
+            _client(database).item_collection(
+                "does-not-exist",
+                request=_request(path="/collections/does-not-exist/items"),
+            )
+        )
+
+    assert exc_info.value.status_code == 404
+    assert not any(call[0] == "execute_search" for call in database.calls)
